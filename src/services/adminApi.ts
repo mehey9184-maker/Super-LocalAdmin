@@ -34,6 +34,7 @@ export interface AdminIdentity {
   user_directory_enabled?: boolean;
   owner_overview_enabled?: boolean;
   account_growth_enabled?: boolean;
+  user_directory_summaries_enabled?: boolean;
 }
 
 export type OverviewPeriod = 7 | 30;
@@ -55,15 +56,21 @@ export interface OwnerOverviewData {
   orders: {total:number;pending:number;preparing:number;ready:number;collected_paid:number;cancelled:number;other:number};
   order_series: {date:string;orders:number}[];
 }
-export interface AdminDirectoryUser {
+export interface AdminDirectorySummary {
   uid: string;
   email: string | null;
   name: string | null;
   disabled: boolean;
+}
+export interface AdminDirectoryUser extends AdminDirectorySummary {
   email_verified: boolean;
   created_at: string | null;
   last_sign_in_at: string | null;
   plan: string | null;
+}
+export interface AdminDirectorySummaryPage {
+  users: AdminDirectorySummary[];
+  next_cursor: string | null;
 }
 export interface AdminDirectoryPage {
   users: AdminDirectoryUser[];
@@ -246,9 +253,22 @@ export const adminApi = {
     return response.growth;
   },
 
-  async getOwnerOverview(days: OverviewPeriod, signal?: AbortSignal): Promise<OwnerOverviewData> {
-    const response = await request<{success: true; overview: OwnerOverviewData}>(`/api/v1/admin/overview?days=${days}`, {signal});
+  async getOwnerOverview(days: OverviewPeriod, signal?: AbortSignal, refresh=false): Promise<OwnerOverviewData> {
+    const params=new URLSearchParams({days:String(days)});if(refresh)params.set("refresh","1");
+    const response = await request<{success: true; overview: OwnerOverviewData}>(`/api/v1/admin/overview?${params}`, {signal});
     return response.overview;
+  },
+
+  async listUserSummaries(cursor?:string, signal?:AbortSignal):Promise<AdminDirectorySummaryPage>{
+    const params=new URLSearchParams({limit:'25',view: 'summary'});if(cursor)params.set('cursor',cursor);
+    return request<AdminDirectorySummaryPage>(`/api/v1/admin/users?${params}`,{signal});
+  },
+  async searchUserSummaries(kind:'uid'|'email', value:string, signal?:AbortSignal):Promise<AdminDirectorySummaryPage>{
+    return request<AdminDirectorySummaryPage>('/api/v1/admin/users/search',{method:'POST',body:JSON.stringify({kind,value,view:'summary'}),signal});
+  },
+  async getUserDetails(uid:string,signal?:AbortSignal):Promise<AdminDirectoryUser>{
+    const response=await request<{success:true;user:AdminDirectoryUser}>('/api/v1/admin/users/details',{method:'POST',body:JSON.stringify({uid}),signal});
+    return response.user;
   },
 
   async listUsers(cursor?: string, signal?: AbortSignal): Promise<AdminDirectoryPage> {

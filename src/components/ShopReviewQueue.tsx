@@ -56,6 +56,7 @@ interface Notice {
 }
 
 interface ShopReviewQueueProps {
+  onChanged?:()=>void;
   onAuthorizationFailure: (status: 401 | 403) => void;
 }
 
@@ -138,7 +139,7 @@ const NoticeBanner = ({ notice, onDismiss }: { notice: Notice; onDismiss: () => 
   );
 };
 
-export const ShopReviewQueue = ({ onAuthorizationFailure }: ShopReviewQueueProps) => {
+export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopReviewQueueProps) => {
   const [statusFilter, setStatusFilter] = useState<ApprovalStatus>('pending');
   const [offset, setOffset] = useState(0);
   const [shops, setShops] = useState<AdminShopSummary[]>([]);
@@ -310,6 +311,7 @@ export const ShopReviewQueue = ({ onAuthorizationFailure }: ShopReviewQueueProps
 
     try {
       const updatedShop = await adminApi.transitionShopApproval(shop.id, transition);
+      onChanged?.();
       setSelectedShop(updatedShop);
       setDetailState('ready');
       setNotice({ tone: 'success', message: getTransitionSuccessMessage(updatedShop.name, action) });
