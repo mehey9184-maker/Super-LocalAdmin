@@ -9,6 +9,8 @@ on:
       - 'src/config/runtimeConfig.ts'
       - 'docs/LOCALEATS_SUPER_ADMIN_PICKUP_AUDIT_20261107.md'
       - 'tests/pickup-only-admin-ui.test.mjs'
+      - 'src/components/UserDirectory.tsx'
+      - 'tests/user-directory-ui.test.mjs'
       - '.github/workflows/pickup-superadmin-review.yml'
   workflow_dispatch:
 permissions:
@@ -29,4 +31,4 @@ jobs:
       - name: Build Super Admin frontend
         run: bun run build
       - name: Verify pickup-only Rider UI and admin API boundaries
-        run: node --test tests/pickup-only-admin-ui.test.mjs
+        run: node --test tests/*.test.mjs
