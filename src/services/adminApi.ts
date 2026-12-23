@@ -31,6 +31,22 @@ export interface AdminIdentity {
   uid: string;
   email: string | null;
   role: 'super_admin';
+  user_directory_enabled?: boolean;
+}
+
+export interface AdminDirectoryUser {
+  uid: string;
+  email: string | null;
+  name: string | null;
+  disabled: boolean;
+  email_verified: boolean;
+  created_at: string | null;
+  last_sign_in_at: string | null;
+  plan: string | null;
+}
+export interface AdminDirectoryPage {
+  users: AdminDirectoryUser[];
+  next_cursor: string | null;
 }
 
 export interface AdminShopSummary {
@@ -202,6 +218,18 @@ export const adminApi = {
   async getMe(): Promise<AdminIdentity> {
     const response = await request<AdminMeResponse>('/api/v1/admin/me');
     return response.admin;
+  },
+
+  async listUsers(cursor?: string, signal?: AbortSignal): Promise<AdminDirectoryPage> {
+    const params = new URLSearchParams({limit: '25'});
+    if (cursor) params.set('cursor', cursor);
+    return request<AdminDirectoryPage>(`/api/v1/admin/users?${params}`, {signal});
+  },
+
+  async searchUsers(kind: 'uid' | 'email', value: string, signal?: AbortSignal): Promise<AdminDirectoryPage> {
+    return request<AdminDirectoryPage>('/api/v1/admin/users/search', {
+      method: 'POST', body: JSON.stringify({kind, value}), signal,
+    });
   },
 
   async listShops(options: AdminShopListOptions = {}): Promise<AdminShopListResult> {
