@@ -12,6 +12,9 @@ on:
       - 'src/components/UserDirectory.tsx'
       - 'src/components/OwnerOverview.tsx'
       - 'tests/owner-overview-ui.test.mjs'
+      - 'src/services/ownerViewCache.ts'
+      - 'src/components/ShopReviewQueue.tsx'
+      - 'tests/admin-efficiency-ui.test.mjs'
       - 'tests/user-directory-ui.test.mjs'
       - '.github/workflows/pickup-superadmin-review.yml'
   workflow_dispatch:

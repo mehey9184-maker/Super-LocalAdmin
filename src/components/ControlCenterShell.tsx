@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
   Activity,
@@ -17,9 +17,10 @@ import {
 } from 'lucide-react';
 import type { AdminIdentity } from '../services/adminApi';
 import { BrandLogo } from './BrandLogo';
-import { ShopReviewQueue } from './ShopReviewQueue';
-import { UserDirectory } from './UserDirectory';
-import { OwnerOverview } from './OwnerOverview';
+import {createOwnerViewCache} from '../services/ownerViewCache';
+const ShopReviewQueue=lazy(()=>import('./ShopReviewQueue').then(m=>({default:m.ShopReviewQueue})));
+const UserDirectory=lazy(()=>import('./UserDirectory').then(m=>({default:m.UserDirectory})));
+const OwnerOverview=lazy(()=>import('./OwnerOverview').then(m=>({default:m.OwnerOverview})));
 
 type ActiveModule = 'shops' | 'riders' | 'users' | 'overview';
 
@@ -104,6 +105,10 @@ export const ControlCenterShell = ({
   onSignOut,
   onAuthorizationFailure,
 }: ControlCenterShellProps) => {
+  const overviewCache=useMemo(()=>createOwnerViewCache(),[admin.uid]);
+  useEffect(()=>{if(admin.owner_overview_enabled!==true||signOutPending)overviewCache.clear();else if(admin.account_growth_enabled!==true)overviewCache.clearGrowth()},[admin.owner_overview_enabled,admin.account_growth_enabled,signOutPending,overviewCache]);
+  const authorizationFailure=useCallback((status:401|403)=>{overviewCache.clear();onAuthorizationFailure(status)},[overviewCache,onAuthorizationFailure]);
+  const signOut=()=>{overviewCache.clear();return onSignOut()};
   const [activeModule, setActiveModule] = useState<ActiveModule>(admin.owner_overview_enabled === true ? 'overview' : 'shops');
   const modules: readonly ControlCenterModule[] = [
     { label: 'Overview', icon: LayoutDashboard, enabled: admin.owner_overview_enabled === true, key: 'overview' },
@@ -150,7 +155,7 @@ export const ControlCenterShell = ({
         </div>
         <button
           type="button"
-          onClick={() => void onSignOut()}
+          onClick={() => void signOut()}
           disabled={signOutPending}
           className="flex w-full items-center justify-center gap-2 rounded-md border border-white/15 px-3 py-2.5 text-xs font-bold uppercase tracking-wider text-white transition hover:border-white/35 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-60"
         >
@@ -188,7 +193,7 @@ export const ControlCenterShell = ({
             </div>
             <button
               type="button"
-              onClick={() => void onSignOut()}
+              onClick={() => void signOut()}
               disabled={signOutPending}
               aria-label={signOutPending ? 'Signing out' : 'Sign out'}
               className="flex min-h-11 items-center justify-center gap-2 rounded-md border border-slate-300 px-3 text-xs font-bold uppercase tracking-wider text-slate-800 transition hover:border-slate-500 disabled:cursor-not-allowed disabled:opacity-60 lg:hidden"
@@ -210,15 +215,17 @@ export const ControlCenterShell = ({
         </nav>
       </header>
 
+      <Suspense fallback={<p role="status" className="p-6 text-sm font-semibold text-slate-600">Loading module…</p>}>
       {currentModule === 'shops' ? (
-        <ShopReviewQueue onAuthorizationFailure={onAuthorizationFailure} />
+        <ShopReviewQueue onAuthorizationFailure={authorizationFailure} onChanged={()=>overviewCache.invalidateOverview()} />
       ) : currentModule === 'overview' ? (
-        <div key={admin.uid}><OwnerOverview growthEnabled={admin.account_growth_enabled===true} onAuthorizationFailure={onAuthorizationFailure} onOpenShops={()=>setActiveModule('shops')} onOpenUsers={admin.user_directory_enabled===true?()=>setActiveModule('users'):undefined} /></div>
+        <div key={admin.uid}><OwnerOverview overviewCache={overviewCache} growthEnabled={admin.account_growth_enabled===true} onAuthorizationFailure={authorizationFailure} onOpenShops={()=>setActiveModule('shops')} onOpenUsers={admin.user_directory_enabled===true?()=>setActiveModule('users'):undefined} /></div>
       ) : currentModule === 'users' ? (
-        <div key={admin.uid}><UserDirectory onAuthorizationFailure={onAuthorizationFailure} /></div>
+        <div key={admin.uid}><UserDirectory useSummaries={admin.user_directory_summaries_enabled===true} onAuthorizationFailure={authorizationFailure} /></div>
       ) : (
         <main className="mx-auto max-w-3xl p-6" role="status"><h1 className="text-xl font-bold">Riders — Coming soon</h1><p className="mt-2 text-sm text-slate-600">LocalEats is launching with pickup only. Rider approvals are not available during this pilot.</p></main>
       )}
+      </Suspense>
     </div>
   </div>
   );
