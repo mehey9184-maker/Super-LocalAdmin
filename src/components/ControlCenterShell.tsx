@@ -19,8 +19,9 @@ import type { AdminIdentity } from '../services/adminApi';
 import { BrandLogo } from './BrandLogo';
 import { ShopReviewQueue } from './ShopReviewQueue';
 import { UserDirectory } from './UserDirectory';
+import { OwnerOverview } from './OwnerOverview';
 
-type ActiveModule = 'shops' | 'riders' | 'users';
+type ActiveModule = 'shops' | 'riders' | 'users' | 'overview';
 
 interface ControlCenterShellProps {
   admin: AdminIdentity;
@@ -103,15 +104,16 @@ export const ControlCenterShell = ({
   onSignOut,
   onAuthorizationFailure,
 }: ControlCenterShellProps) => {
-  const [activeModule, setActiveModule] = useState<ActiveModule>('shops');
+  const [activeModule, setActiveModule] = useState<ActiveModule>(admin.owner_overview_enabled === true ? 'overview' : 'shops');
   const modules: readonly ControlCenterModule[] = [
-    ...CONTROL_CENTER_MODULES.slice(0, 2),
+    { label: 'Overview', icon: LayoutDashboard, enabled: admin.owner_overview_enabled === true, key: 'overview' },
+    CONTROL_CENTER_MODULES[1],
     { label: 'Users', icon: Users, enabled: admin.user_directory_enabled === true, key: 'users' },
     ...CONTROL_CENTER_MODULES.slice(2),
   ];
-  const currentModule = activeModule === 'users' && admin.user_directory_enabled !== true ? 'shops' : activeModule;
-  const title = currentModule === 'shops' ? 'Shop Review' : currentModule === 'users' ? 'Users' : 'Riders';
-  const subtitle = currentModule === 'shops' ? 'Merchant approval operations' : currentModule === 'users' ? 'Account directory' : 'Rider verification operations';
+  const currentModule = ((activeModule === 'users' && admin.user_directory_enabled !== true) || (activeModule === 'overview' && admin.owner_overview_enabled !== true)) ? 'shops' : activeModule;
+  const title = currentModule === 'shops' ? 'Shop Review' : currentModule === 'users' ? 'Users' : currentModule === 'overview' ? 'Overview' : 'Riders';
+  const subtitle = currentModule === 'shops' ? 'Merchant approval operations' : currentModule === 'users' ? 'Account directory' : currentModule === 'overview' ? 'Business overview' : 'Rider verification operations';
 
   return (
   <div className="min-h-screen bg-slate-50 text-slate-950">
@@ -210,6 +212,8 @@ export const ControlCenterShell = ({
 
       {currentModule === 'shops' ? (
         <ShopReviewQueue onAuthorizationFailure={onAuthorizationFailure} />
+      ) : currentModule === 'overview' ? (
+        <div key={admin.uid}><OwnerOverview growthEnabled={admin.account_growth_enabled===true} onAuthorizationFailure={onAuthorizationFailure} onOpenShops={()=>setActiveModule('shops')} onOpenUsers={admin.user_directory_enabled===true?()=>setActiveModule('users'):undefined} /></div>
       ) : currentModule === 'users' ? (
         <div key={admin.uid}><UserDirectory onAuthorizationFailure={onAuthorizationFailure} /></div>
       ) : (

@@ -10,6 +10,8 @@ on:
       - 'docs/LOCALEATS_SUPER_ADMIN_PICKUP_AUDIT_20261107.md'
       - 'tests/pickup-only-admin-ui.test.mjs'
       - 'src/components/UserDirectory.tsx'
+      - 'src/components/OwnerOverview.tsx'
+      - 'tests/owner-overview-ui.test.mjs'
       - 'tests/user-directory-ui.test.mjs'
       - '.github/workflows/pickup-superadmin-review.yml'
   workflow_dispatch:
