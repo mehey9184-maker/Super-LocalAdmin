@@ -13,12 +13,14 @@ import {
   Siren,
   Store,
   WalletCards,
+  Users,
 } from 'lucide-react';
 import type { AdminIdentity } from '../services/adminApi';
 import { BrandLogo } from './BrandLogo';
 import { ShopReviewQueue } from './ShopReviewQueue';
+import { UserDirectory } from './UserDirectory';
 
-type ActiveModule = 'shops' | 'riders';
+type ActiveModule = 'shops' | 'riders' | 'users';
 
 interface ControlCenterShellProps {
   admin: AdminIdentity;
@@ -102,6 +104,14 @@ export const ControlCenterShell = ({
   onAuthorizationFailure,
 }: ControlCenterShellProps) => {
   const [activeModule, setActiveModule] = useState<ActiveModule>('shops');
+  const modules: readonly ControlCenterModule[] = [
+    ...CONTROL_CENTER_MODULES.slice(0, 2),
+    { label: 'Users', icon: Users, enabled: admin.user_directory_enabled === true, key: 'users' },
+    ...CONTROL_CENTER_MODULES.slice(2),
+  ];
+  const currentModule = activeModule === 'users' && admin.user_directory_enabled !== true ? 'shops' : activeModule;
+  const title = currentModule === 'shops' ? 'Shop Review' : currentModule === 'users' ? 'Users' : 'Riders';
+  const subtitle = currentModule === 'shops' ? 'Merchant approval operations' : currentModule === 'users' ? 'Account directory' : 'Rider verification operations';
 
   return (
   <div className="min-h-screen bg-slate-50 text-slate-950">
@@ -122,9 +132,9 @@ export const ControlCenterShell = ({
       </div>
 
       <nav className="mt-5 flex-1 space-y-1 overflow-y-auto px-4 pb-5" aria-label="Control Center modules">
-        {CONTROL_CENTER_MODULES.map((module) => (
+        {modules.map((module) => (
           <div key={module.label}>
-            <ModuleButton module={module} selected={module.key === activeModule} onSelect={setActiveModule} />
+            <ModuleButton module={module} selected={module.key === currentModule} onSelect={setActiveModule} />
           </div>
         ))}
       </nav>
@@ -154,15 +164,15 @@ export const ControlCenterShell = ({
           <div className="lg:hidden">
             <BrandLogo variant="full" size={142} />
             <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-slate-600">
-              {activeModule === 'shops' ? 'Shop Review' : 'Riders'}
+              {title}
             </p>
           </div>
           <div className="hidden min-w-0 lg:block">
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-              Control Center / {activeModule === 'shops' ? 'Shop Review' : 'Riders'}
+              Control Center / {title}
             </p>
             <p className="mt-1 text-sm font-extrabold text-slate-950">
-              {activeModule === 'shops' ? 'Merchant approval operations' : 'Rider verification operations'}
+              {subtitle}
             </p>
           </div>
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -189,17 +199,19 @@ export const ControlCenterShell = ({
 
         <nav className="overflow-x-auto border-t border-slate-100 px-4 py-2 lg:hidden" aria-label="Control Center modules">
           <div className="flex min-w-max gap-2">
-            {CONTROL_CENTER_MODULES.map((module) => (
+            {modules.map((module) => (
               <div key={module.label}>
-                <ModuleButton module={module} selected={module.key === activeModule} onSelect={setActiveModule} compact />
+                <ModuleButton module={module} selected={module.key === currentModule} onSelect={setActiveModule} compact />
               </div>
             ))}
           </div>
         </nav>
       </header>
 
-      {activeModule === 'shops' ? (
+      {currentModule === 'shops' ? (
         <ShopReviewQueue onAuthorizationFailure={onAuthorizationFailure} />
+      ) : currentModule === 'users' ? (
+        <div key={admin.uid}><UserDirectory onAuthorizationFailure={onAuthorizationFailure} /></div>
       ) : (
         <main className="mx-auto max-w-3xl p-6" role="status"><h1 className="text-xl font-bold">Riders — Coming soon</h1><p className="mt-2 text-sm text-slate-600">LocalEats is launching with pickup only. Rider approvals are not available during this pilot.</p></main>
       )}
