@@ -21,3 +21,9 @@ test('directory uses bounded one-page retrieval and private exact search with no
  assert.match(s,/onAuthorizationFailure/); assert.match(s,/AbortController/);
  assert.doesNotMatch(s,/localStorage|sessionStorage|setInterval|passwordReset|refund/);
 });
+test('account directory concentrates detailed fields in a read-only account view',()=>{
+ const s=read('src/components/UserDirectory.tsx');
+ assert.match(s,/<dialog/);assert.match(s,/Account details/);
+ assert.match(s,/Password recovery is self-service/);
+ assert.doesNotMatch(s,/Send password reset|Confirm block|refund/i);
+});
