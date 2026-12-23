@@ -32,8 +32,29 @@ export interface AdminIdentity {
   email: string | null;
   role: 'super_admin';
   user_directory_enabled?: boolean;
+  owner_overview_enabled?: boolean;
+  account_growth_enabled?: boolean;
 }
 
+export type OverviewPeriod = 7 | 30;
+export interface AccountGrowthData {
+  as_of:string; timezone:'Africa/Johannesburg'; registered_accounts:number;
+  disabled_accounts:number;recent_sign_ins:number;unknown_signup_dates:number;
+  signup_series:{date:string;signups:number}[];
+}
+export interface OwnerOverviewData {
+  as_of: string;
+  days: OverviewPeriod;
+  timezone: 'Africa/Johannesburg';
+  period_start: string;
+  period_end: string;
+  profile_records: number;
+  registered_auth_accounts: null;
+  signup_series: null;
+  shops: {total:number;approved_active:number;pending_review:number};
+  orders: {total:number;pending:number;preparing:number;ready:number;collected_paid:number;cancelled:number;other:number};
+  order_series: {date:string;orders:number}[];
+}
 export interface AdminDirectoryUser {
   uid: string;
   email: string | null;
@@ -218,6 +239,16 @@ export const adminApi = {
   async getMe(): Promise<AdminIdentity> {
     const response = await request<AdminMeResponse>('/api/v1/admin/me');
     return response.admin;
+  },
+
+  async getAccountGrowth(signal?:AbortSignal):Promise<AccountGrowthData>{
+    const response=await request<{success:true;growth:AccountGrowthData}>('/api/v1/admin/account-growth',{signal});
+    return response.growth;
+  },
+
+  async getOwnerOverview(days: OverviewPeriod, signal?: AbortSignal): Promise<OwnerOverviewData> {
+    const response = await request<{success: true; overview: OwnerOverviewData}>(`/api/v1/admin/overview?days=${days}`, {signal});
+    return response.overview;
   },
 
   async listUsers(cursor?: string, signal?: AbortSignal): Promise<AdminDirectoryPage> {
