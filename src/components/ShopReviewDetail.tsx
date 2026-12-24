@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AdminShop, ApprovalAction, ApprovalStatus } from '../services/adminApi';
+import { getAvailableActions } from '../services/shopApprovalRules';
 
 export type TransitionResult = 'success' | 'conflict' | 'error';
 
@@ -94,19 +95,6 @@ const formatDate = (value: string): string => {
 const displayValue = (value: string | number | null): string => {
   if (value === null || value === '') return 'Not provided';
   return String(value);
-};
-
-const getAvailableActions = (status: ApprovalStatus): ApprovalAction[] => {
-  switch (status) {
-    case 'pending':
-      return ['approve', 'reject'];
-    case 'rejected':
-      return ['approve'];
-    case 'approved':
-      return ['suspend'];
-    case 'suspended':
-      return ['reinstate'];
-  }
 };
 
 const DetailField = ({ label, value }: { label: string; value: string | number | null }) => (

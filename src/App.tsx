@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import type { User } from 'firebase/auth';
 import { AlertTriangle, KeyRound, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from './components/BrandLogo';
@@ -11,7 +11,7 @@ type AccessState =
   | { status: 'auth-loading' }
   | { status: 'signed-out' }
   | { status: 'verifying-admin'; user: User }
-  | { status: 'authorized'; user: User; admin: AdminIdentity }
+  | { status: 'authorized'; user: User; admin: AdminIdentity; sequence: number }
   | { status: 'unauthorized'; user: User; message: string }
   | { status: 'forbidden'; user: User; message: string }
   | { status: 'error'; user: User | null; message: string; httpStatus: number | null };
@@ -229,7 +229,8 @@ export default function App() {
       const admin = await adminApi.getMe();
 
       if (verificationSequence.current === sequence) {
-        setAccess({ status: 'authorized', user, admin });
+        if (admin.uid !== user.uid) throw new AdminApiError('The LocalEats Admin API returned an invalid identity.', null);
+        setAccess({ status: 'authorized', user, admin, sequence });
       }
     } catch (error) {
       if (verificationSequence.current !== sequence) {
@@ -276,7 +277,7 @@ export default function App() {
   useEffect(() => {
     try {
       validateRuntimeConfiguration();
-      return observeAdminAuth(
+      const unsubscribe = observeAdminAuth(
         (user) => {
           if (!user) {
             verificationSequence.current += 1;
@@ -296,6 +297,7 @@ export default function App() {
           });
         },
       );
+      return () => { verificationSequence.current += 1; unsubscribe(); };
     } catch (error) {
       setAccess({
         status: 'error',
@@ -339,10 +341,11 @@ export default function App() {
     }
   };
 
-  const handleAuthorizationFailure = useCallback((status: 401 | 403) => {
+  const handleAuthorizationFailure = useCallback((status: 401 | 403, sequence: number) => {
+    if (verificationSequence.current !== sequence) return;
     verificationSequence.current += 1;
     setAccess((current) => {
-      if (current.status !== 'authorized') return current;
+      if (current.status !== 'authorized' || current.sequence !== sequence) return current;
 
       if (status === 401) {
         return {
@@ -360,6 +363,10 @@ export default function App() {
     });
   }, []);
 
+  if (signOutPending) {
+    return <LoadingScreen message="Signing out securely…" />;
+  }
+
   if (access.status === 'auth-loading') {
     return <LoadingScreen message="Checking Firebase authentication…" />;
   }
@@ -376,12 +383,14 @@ export default function App() {
 
   if (access.status === 'authorized') {
     return (
-      <ControlCenterShell
-        admin={access.admin}
-        signOutPending={signOutPending}
-        onSignOut={handleSignOut}
-        onAuthorizationFailure={handleAuthorizationFailure}
-      />
+      <Fragment key={access.sequence}>
+        <ControlCenterShell
+          admin={access.admin}
+          signOutPending={signOutPending}
+          onSignOut={handleSignOut}
+          onAuthorizationFailure={(status) => handleAuthorizationFailure(status, access.sequence)}
+        />
+      </Fragment>
     );
   }
 
