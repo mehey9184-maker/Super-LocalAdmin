@@ -1,3 +1,4 @@
+import { AppVersion } from "./AppVersion";
 import { useState, useMemo, useEffect, useCallback, lazy, Suspense } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -130,7 +131,7 @@ export const ControlCenterShell = ({
         </p>
       </div>
 
-      <div className="mx-4 mt-4 flex items-center gap-3 rounded-md border border-emerald-400/20 bg-emerald-400/10 px-3 py-3">
+      <div className="mx-4 mt-4 flex items-center gap-3 px-3 py-2">
         <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-300" />
         <div className="min-w-0">
           <p className="text-xs font-bold text-emerald-100">Secure session</p>
@@ -226,6 +227,9 @@ export const ControlCenterShell = ({
         <main className="mx-auto max-w-3xl p-6" role="status"><h1 className="text-xl font-bold">Riders — Coming soon</h1><p className="mt-2 text-sm text-slate-600">LocalEats is launching with pickup only. Rider approvals are not available during this pilot.</p></main>
       )}
       </Suspense>
+      <footer className="px-4 py-5 text-center sm:px-6">
+        <AppVersion />
+      </footer>
     </div>
   </div>
   );

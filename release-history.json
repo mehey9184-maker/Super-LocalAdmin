@@ -1,0 +1,10 @@
+{
+  "app": "LocalEats Super Admin",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "recordedOn": "2026-12-24",
+      "notes": ["Added the installed app version to the authenticated Control Center and started a recorded release history.", "Simplified decorative framing around overview order totals and the secure-session label."]
+    }
+  ]
+}
