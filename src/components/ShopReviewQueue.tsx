@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ChevronLeft,
@@ -19,6 +19,7 @@ import {
   type ShopApprovalTransition,
 } from '../services/adminApi';
 import { ShopReviewDetail, type TransitionResult } from './ShopReviewDetail';
+import { isAllowedTransition } from '../services/shopApprovalRules';
 
 type RequestState = 'idle' | 'loading' | 'ready' | 'error';
 type NoticeTone = 'success' | 'warning' | 'error';
@@ -98,19 +99,6 @@ const getSafeRequestMessage = (error: unknown): string => {
   }
 };
 
-const isAllowedTransition = (status: ApprovalStatus, action: ApprovalAction): boolean => {
-  switch (status) {
-    case 'pending':
-      return action === 'approve' || action === 'reject';
-    case 'rejected':
-      return action === 'approve';
-    case 'approved':
-      return action === 'suspend';
-    case 'suspended':
-      return action === 'reinstate';
-  }
-};
-
 const getTransitionSuccessMessage = (shopName: string, action: ApprovalAction): string => {
   switch (action) {
     case 'approve':
@@ -159,6 +147,20 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
   const [notice, setNotice] = useState<Notice | null>(null);
   const listRequestSequence = useRef(0);
   const detailRequestSequence = useRef(0);
+  const listController = useRef<AbortController | null>(null);
+  const detailController = useRef<AbortController | null>(null);
+  const lifetime = useRef(0);
+
+  useLayoutEffect(() => {
+    lifetime.current += 1;
+    return () => {
+      lifetime.current += 1;
+      listRequestSequence.current += 1;
+      detailRequestSequence.current += 1;
+      listController.current?.abort();
+      detailController.current?.abort();
+    };
+  }, []);
 
   const failClosedForAuthorization = useCallback(
     (error: unknown): boolean => {
@@ -174,6 +176,9 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
 
   const loadList = useCallback(
     async (approvalStatus: ApprovalStatus, pageOffset: number): Promise<void> => {
+      listController.current?.abort();
+      const controller = new AbortController();
+      listController.current = controller;
       const sequence = ++listRequestSequence.current;
       setListState('loading');
       setListError(null);
@@ -183,15 +188,15 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
           approval_status: approvalStatus,
           limit: PAGE_LIMIT,
           offset: Math.max(0, pageOffset),
-        });
+        }, controller.signal);
 
-        if (listRequestSequence.current !== sequence) return;
+        if (controller.signal.aborted || listRequestSequence.current !== sequence) return;
 
         setShops(result.shops);
         setPagination(result.pagination);
         setListState('ready');
       } catch (error) {
-        if (listRequestSequence.current !== sequence) return;
+        if (controller.signal.aborted || listRequestSequence.current !== sequence) return;
         if (failClosedForAuthorization(error)) return;
 
         setShops([]);
@@ -209,6 +214,9 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
 
   const loadDetail = useCallback(
     async (shopId: string): Promise<void> => {
+      detailController.current?.abort();
+      const controller = new AbortController();
+      detailController.current = controller;
       const sequence = ++detailRequestSequence.current;
       setSelectedShopId(shopId);
       setSelectedShop(null);
@@ -217,14 +225,14 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
       setTransitionError(null);
 
       try {
-        const shop = await adminApi.getShop(shopId);
+        const shop = await adminApi.getShop(shopId, controller.signal);
 
-        if (detailRequestSequence.current !== sequence) return;
+        if (controller.signal.aborted || detailRequestSequence.current !== sequence) return;
 
         setSelectedShop(shop);
         setDetailState('ready');
       } catch (error) {
-        if (detailRequestSequence.current !== sequence) return;
+        if (controller.signal.aborted || detailRequestSequence.current !== sequence) return;
         if (failClosedForAuthorization(error)) return;
 
         if (error instanceof AdminApiError && error.status === 404) {
@@ -244,6 +252,7 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
   );
 
   const closeDetail = () => {
+    detailController.current?.abort();
     detailRequestSequence.current += 1;
     setSelectedShopId(null);
     setSelectedShop(null);
@@ -255,6 +264,7 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
   const handleFilterChange = (nextStatus: ApprovalStatus) => {
     if (nextStatus === statusFilter) return;
 
+    listController.current?.abort();
     listRequestSequence.current += 1;
     closeDetail();
     setNotice(null);
@@ -308,15 +318,21 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
 
     setTransitionPending(true);
     setTransitionError(null);
+    const generation = lifetime.current;
+    const isCurrent = () => generation === lifetime.current;
 
     try {
       const updatedShop = await adminApi.transitionShopApproval(shop.id, transition);
+      // The committed mutation invalidates the originating owner's aggregate cache,
+      // even if the operator left this module. Never update the discarded UI.
       onChanged?.();
+      if (!isCurrent()) return 'error';
       setSelectedShop(updatedShop);
       setDetailState('ready');
       setNotice({ tone: 'success', message: getTransitionSuccessMessage(updatedShop.name, action) });
 
       await loadList(statusFilter, offset);
+      if (!isCurrent()) return 'error';
 
       if (updatedShop.approval_status !== statusFilter) {
         closeDetail();
@@ -324,7 +340,7 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
 
       return 'success';
     } catch (error) {
-      if (failClosedForAuthorization(error)) return 'error';
+      if (!isCurrent() || failClosedForAuthorization(error)) return 'error';
 
       if (error instanceof AdminApiError && error.status === 409) {
         setNotice({
@@ -349,7 +365,7 @@ export const ShopReviewQueue = ({ onAuthorizationFailure, onChanged }: ShopRevie
       setTransitionError(getSafeRequestMessage(error));
       return 'error';
     } finally {
-      setTransitionPending(false);
+      if (isCurrent()) setTransitionPending(false);
     }
   };
 

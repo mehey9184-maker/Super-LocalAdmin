@@ -8,3 +8,9 @@ Paired backend draft: exact-owner aggregate cache, local event invalidation, sum
 - Needs attention derived from existing summary; no extra monitoring call. No false system-wide health, no unverified signups, no claims of all active orders in a date cohort.
 
 11 static tests, lint/build and isolated actual shell at 320/390/1440: warm cache, explicit force refresh, visibility, lazy module selection, summary and explicit detail, authorization denial, no page errors or external traffic. Backend caching and real data access are default-off, staging and merge separately reviewed.
+
+## Backender session-read hardening (isolated candidate)
+
+The frontend validates the returned owner identity, role and account against the current Firebase session. A session generation fences late replies and authorization failures; obsolete shop list/detail reads are aborted. User-visible approval actions share one typed transition map, but server-side authorization and expected status remain authoritative. The unused external Leaflet stylesheet was removed; deferred features and dependency lockfile remain unchanged.
+
+Evidence: 23 local tests, TypeScript and build passed; simulated Chromium 320/390/1440 flows ignored stale list/detail responses and accepted current authorization denial. The deployed API /me response includes success, uid, email and role; optional capability fields remain optional. No live owner access, account or database changes were performed.

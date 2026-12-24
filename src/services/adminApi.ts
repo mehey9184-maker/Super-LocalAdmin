@@ -204,7 +204,17 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
     throw new AdminApiError('Firebase sign-in is required.', 401);
   }
 
+  // Identity is captured before the token await; stale calls must never be attributed
+  // to a different account (including a late 401/403 from the original one).
+  const assertCurrentRequest = () => {
+    init.signal?.throwIfAborted();
+    if (getAdminAuth().currentUser !== currentUser) {
+      throw new AdminApiError('The admin session changed. Please retry.', null);
+    }
+  };
+  assertCurrentRequest();
   const idToken = await currentUser.getIdToken();
+  assertCurrentRequest();
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
   headers.set('Authorization', `Bearer fb-${idToken}`);
@@ -222,12 +232,14 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
       cache: 'no-store',
     });
   } catch (error) {
+    assertCurrentRequest();
     throw new AdminApiError('Unable to reach the LocalEats Admin API.', null, {
       cause: error,
     });
   }
 
   const payload = await readJsonBody(response);
+  assertCurrentRequest();
 
   if (!response.ok) {
     const code = payload && typeof payload === 'object' && 'code' in payload &&
@@ -244,8 +256,16 @@ const request = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
 
 export const adminApi = {
   async getMe(): Promise<AdminIdentity> {
+    const expectedUid = getAdminAuth().currentUser?.uid;
     const response = await request<AdminMeResponse>('/api/v1/admin/me');
-    return response.admin;
+    const admin = response.admin;
+    if (response.success !== true || !admin || !expectedUid || admin.uid !== expectedUid ||
+        admin.role !== 'super_admin' || (admin.email !== null && typeof admin.email !== 'string') ||
+        [admin.user_directory_enabled, admin.owner_overview_enabled, admin.account_growth_enabled,
+          admin.user_directory_summaries_enabled].some(flag => flag !== undefined && typeof flag !== 'boolean')) {
+      throw new AdminApiError('The LocalEats Admin API returned an invalid identity.', null);
+    }
+    return admin;
   },
 
   async getAccountGrowth(signal?:AbortSignal):Promise<AccountGrowthData>{
@@ -283,7 +303,7 @@ export const adminApi = {
     });
   },
 
-  async listShops(options: AdminShopListOptions = {}): Promise<AdminShopListResult> {
+  async listShops(options: AdminShopListOptions = {}, signal?: AbortSignal): Promise<AdminShopListResult> {
     const searchParams = new URLSearchParams();
 
     if (options.approval_status !== undefined) {
@@ -298,7 +318,7 @@ export const adminApi = {
 
     const query = searchParams.toString();
     const response = await request<AdminShopListResponse>(
-      `/api/v1/admin/shops${query ? `?${query}` : ''}`,
+      `/api/v1/admin/shops${query ? `?${query}` : ''}`, { signal },
     );
 
     return {
@@ -307,7 +327,7 @@ export const adminApi = {
     };
   },
 
-  async getShop(shopId: string): Promise<AdminShop> {
+  async getShop(shopId: string, signal?: AbortSignal): Promise<AdminShop> {
     const normalizedShopId = shopId.trim();
 
     if (!normalizedShopId) {
@@ -315,7 +335,7 @@ export const adminApi = {
     }
 
     const response = await request<AdminShopResponse>(
-      `/api/v1/admin/shops/${encodeURIComponent(normalizedShopId)}`,
+      `/api/v1/admin/shops/${encodeURIComponent(normalizedShopId)}`, { signal },
     );
     return response.shop;
   },
