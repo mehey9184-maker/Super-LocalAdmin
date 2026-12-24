@@ -131,7 +131,7 @@ export const ControlCenterShell = ({
         </p>
       </div>
 
-      <div className="mx-4 mt-4 flex items-center gap-3 rounded-md border border-emerald-400/20 bg-emerald-400/10 px-3 py-3">
+      <div className="mx-4 mt-4 flex items-center gap-3 px-3 py-2">
         <ShieldCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-300" />
         <div className="min-w-0">
           <p className="text-xs font-bold text-emerald-100">Secure session</p>
