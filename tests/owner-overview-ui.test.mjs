@@ -7,7 +7,7 @@ test('owner overview only enabled by verified server capability and original rev
  assert.match(s,/admin\.owner_overview_enabled === true/);
  assert.match(s,/<OwnerOverview/);
  assert.match(s,/label: 'Shop Review', icon: ClipboardCheck, enabled: true, key: 'shops'/);
- assert.match(s,/label: 'Riders', icon: Bike, enabled: false/);
+ assert.match(s,/label: 'Rider Review', icon: Bike, enabled: false/);
 });
 test('owner overview uses one explicit bounded period read and does not fabricate registration or sales numbers',()=>{
  const api=read('src/services/adminApi.ts');assert.match(api,/\/api\/v1\/admin\/overview/);

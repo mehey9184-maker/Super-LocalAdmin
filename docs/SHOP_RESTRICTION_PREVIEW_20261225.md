@@ -1,0 +1,8 @@
+# Shop status and suspension reason – dormant UI rehearsal
+Base: Super-LocalAdmin main da5edec4d300663d37f1a47feafe7f139581f43b.
+ 
+**Keep:** Shop Review's existing approved/pending/rejected/suspended filter, server-derived `approval_status`, `approval_reason`, and separate `is_active`. Existing approval/reinstatement contracts and release feature gates are unchanged.
+ 
+**Preview only:** Open `tests/admin-shop-restriction-preview.html`. The static fictional list uses a distinct red image border plus text for Suspended (not colour alone), green for Approved, and a dedicated read-only status page. Select Example Kitchen to inspect an example reason, then Preview shop notice to see the affected-owner view with a shareable reason and next step; Example Grill shows the unknown-reason state. Navigate back, then check the approved/inactive example. There are no external assets, scripts, real records, API calls or mutation controls.
+ 
+**Later integration, separate approval required:** Use the existing ShopReviewQueue and ShopReviewDetail components rather than a new platform. Treat the canonical server status as authoritative; display only a specifically approved shared reason to the affected merchant, never confidential admin notes. A reason/message cannot be assumed merely because an action was attempted. Show unknown reason truthfully, no fabricated record or queued/sent notification. Keep merchant restrictions separate from rider verification and operating availability. No automatic writes, release changes, or outbound messages. Existing controls do not get expanded by this draft. Verify real data binding and authorized merchant communication in staging before activation.
