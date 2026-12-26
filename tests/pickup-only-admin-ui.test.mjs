@@ -7,12 +7,12 @@ const load = (path) => readFileSync(new URL('../' + path, import.meta.url), 'utf
 test('pickup-only Super Admin preserves shop approvals while Riders are unavailable', () => {
   const shell = load('src/components/ControlCenterShell.tsx');
   assert.match(shell, /label: 'Shop Review', icon: ClipboardCheck, enabled: true, key: 'shops'/);
-  assert.match(shell, /label: 'Riders', icon: Bike, enabled: false/);
-  assert.match(shell, /Riders: Coming soon/);
-  assert.match(shell, /Riders — Coming soon/);
+  assert.match(shell, /label: 'Rider Review', icon: Bike, enabled: false/);
+  assert.match(shell, /lockedReason: 'Coming later · Pickup-only pilot'/);
+  assert.match(shell, /Rider Review — Coming later/);
   assert.doesNotMatch(shell, /import\s*\{\s*RiderReviewQueue\s*\}/);
   assert.doesNotMatch(shell, /<RiderReviewQueue/);
-  assert.doesNotMatch(shell, /label: 'Riders', icon: Bike, enabled: true/);
+  assert.doesNotMatch(shell, /label: 'Rider Review', icon: Bike, enabled: true/);
 });
 
 test('Super Admin identity is not controlled by browser-supplied roles', () => {

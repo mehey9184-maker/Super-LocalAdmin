@@ -36,16 +36,17 @@ interface ControlCenterModule {
   label: string;
   icon: LucideIcon;
   enabled: boolean;
+  lockedReason?: string;
   key?: ActiveModule;
 }
 
 const CONTROL_CENTER_MODULES: readonly ControlCenterModule[] = [
   { label: 'Overview', icon: LayoutDashboard, enabled: false },
   { label: 'Shop Review', icon: ClipboardCheck, enabled: true, key: 'shops' },
+  // Pickup-only pilot: Rider Review is visible but not available.
+  { label: 'Rider Review', icon: Bike, enabled: false, lockedReason: 'Coming later · Pickup-only pilot' },
   { label: 'Merchants', icon: Store, enabled: false },
   { label: 'Orders', icon: ShoppingBag, enabled: false },
-  // Pickup-only pilot: Rider approval remains inaccessible until separately approved.
-  { label: 'Riders', icon: Bike, enabled: false },
 
   { label: 'Finance', icon: WalletCards, enabled: false },
   { label: 'Incidents', icon: Siren, enabled: false },
@@ -70,9 +71,9 @@ const ModuleButton = ({
     <button
       type="button"
       disabled={!module.enabled}
-      onClick={() => { if (module.key) onSelect(module.key); }}
+      onClick={() => { if (module.enabled && module.key) onSelect(module.key); }}
       aria-current={selected ? 'page' : undefined}
-      title={module.enabled ? module.label : module.label === 'Riders' ? 'Riders: Coming soon' : `${module.label}: backend not enabled`}
+      title={module.enabled ? module.label : `${module.label}: ${module.lockedReason ?? 'Backend not enabled'}`}
       className={`group flex shrink-0 items-center gap-3 rounded-md border text-left transition ${
         compact ? 'min-h-11 px-3 py-2' : 'w-full px-3 py-2.5'
       } ${
@@ -80,21 +81,23 @@ const ModuleButton = ({
           ? 'border-orange-200 bg-orange-50 text-orange-950 shadow-sm'
           : module.enabled
           ? 'border-transparent text-inherit hover:border-white/20 hover:bg-white/5'
+          : module.lockedReason && compact
+          ? 'cursor-not-allowed border-transparent text-slate-600'
           : 'cursor-not-allowed border-transparent text-slate-400'
       }`}
     >
       <Icon
         aria-hidden="true"
-        className={`h-4 w-4 shrink-0 ${selected ? 'text-[#FF5A36]' : module.enabled ? 'text-orange-300' : 'text-slate-400'}`}
+        className={`h-4 w-4 shrink-0 ${selected ? 'text-[#FF5A36]' : module.enabled ? 'text-orange-300' : module.lockedReason && compact ? 'text-slate-600' : 'text-slate-400'}`}
       />
       <span className="min-w-0">
         <span className="block text-xs font-bold uppercase tracking-[0.08em]">{module.label}</span>
-        {!module.enabled && !compact ? (
-          <span className="mt-0.5 block text-[10px] font-medium text-slate-400">{module.label === 'Riders' ? 'Coming soon' : 'Backend not enabled'}</span>
+        {!module.enabled && (!compact || module.lockedReason) ? (
+          <span className={`mt-0.5 block text-[10px] font-medium ${compact ? 'text-slate-600' : 'text-slate-400'}`}>{module.lockedReason ?? 'Backend not enabled'}</span>
         ) : null}
       </span>
-      {!module.enabled && !compact ? (
-        <LockKeyhole aria-label={module.label === 'Riders' ? 'Coming soon' : 'Backend not enabled'} className="ml-auto h-3.5 w-3.5 shrink-0" />
+      {!module.enabled && (!compact || module.lockedReason) ? (
+        <LockKeyhole aria-hidden="true" className="ml-auto h-3.5 w-3.5 shrink-0" />
       ) : null}
     </button>
   );
@@ -113,12 +116,12 @@ export const ControlCenterShell = ({
   const [activeModule, setActiveModule] = useState<ActiveModule>(admin.owner_overview_enabled === true ? 'overview' : 'shops');
   const modules: readonly ControlCenterModule[] = [
     { label: 'Overview', icon: LayoutDashboard, enabled: admin.owner_overview_enabled === true, key: 'overview' },
-    CONTROL_CENTER_MODULES[1],
+    ...CONTROL_CENTER_MODULES.slice(1,3),
     { label: 'Users', icon: Users, enabled: admin.user_directory_enabled === true, key: 'users' },
-    ...CONTROL_CENTER_MODULES.slice(2),
+    ...CONTROL_CENTER_MODULES.slice(3),
   ];
   const currentModule = ((activeModule === 'users' && admin.user_directory_enabled !== true) || (activeModule === 'overview' && admin.owner_overview_enabled !== true)) ? 'shops' : activeModule;
-  const title = currentModule === 'shops' ? 'Shop Review' : currentModule === 'users' ? 'Users' : currentModule === 'overview' ? 'Overview' : 'Riders';
+  const title = currentModule === 'shops' ? 'Shop Review' : currentModule === 'users' ? 'Users' : currentModule === 'overview' ? 'Overview' : 'Rider Review';
   const subtitle = currentModule === 'shops' ? 'Merchant approval operations' : currentModule === 'users' ? 'Account directory' : currentModule === 'overview' ? 'Business overview' : 'Rider verification operations';
 
   return (
@@ -224,7 +227,7 @@ export const ControlCenterShell = ({
       ) : currentModule === 'users' ? (
         <div key={admin.uid}><UserDirectory useSummaries={admin.user_directory_summaries_enabled===true} onAuthorizationFailure={authorizationFailure} /></div>
       ) : (
-        <main className="mx-auto max-w-3xl p-6" role="status"><h1 className="text-xl font-bold">Riders — Coming soon</h1><p className="mt-2 text-sm text-slate-600">LocalEats is launching with pickup only. Rider approvals are not available during this pilot.</p></main>
+        <main className="mx-auto max-w-3xl p-6" role="status"><h1 className="text-xl font-bold">Rider Review — Coming later</h1><p className="mt-2 text-sm text-slate-600">LocalEats is launching with pickup only. Rider approvals are not available during this pilot.</p></main>
       )}
       </Suspense>
       <footer className="px-4 py-5 text-center sm:px-6">

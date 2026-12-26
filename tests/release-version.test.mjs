@@ -39,5 +39,5 @@ test('shared installed-version component renders package version without a netwo
 test('authorized Control Center includes the version without enabling any new modules', () => {
   const shell = read('src/components/ControlCenterShell.tsx');
   assert.match(shell, /<AppVersion\s*\/>/);
-  assert.match(shell, /label: 'Riders', icon: Bike, enabled: false/);
+  assert.match(shell, /label: 'Rider Review', icon: Bike, enabled: false/);
 });

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Shop status · Local Admin rehearsal</title>
+<style>
+:root{color-scheme:light;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f8fafc;color:#0f172a;line-height:1.45}
+*{box-sizing:border-box}body{margin:0}a{color:inherit;font-weight:650;text-decoration:none}a:focus-visible{outline:3px solid #c2410c;outline-offset:4px}
+.site-header{background:#020617;color:white;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;letter-spacing:-.7px;font-weight:800}.brand strong{color:#ff8c36}.brand-mark{width:36px;height:36px;border-radius:10px;background:#ff5400;display:grid;place-items:center;flex:none}
+.brand-meta{font-size:12px;font-weight:600;color:#cbd5e1}.preview{display:flex;gap:7px;align-items:center;color:#fbbf24;font-size:12px;font-weight:700;letter-spacing:.02em}
+main{width:min(100%,960px);margin:0 auto;padding:28px 20px 48px}
+.kicker{font-weight:750;text-transform:uppercase;letter-spacing:.12em;color:#c2410c;font-size:11px;margin:0 0 8px}
+h1{font-size:clamp(27px,4vw,36px);font-weight:800;line-height:1.1;letter-spacing:-1.4px;margin:0}
+h2{font-size:17px;line-height:1.3;margin:0;font-weight:750}
+p{margin:0}.sub{font-size:14px;color:#475569;margin-top:10px;max-width:580px}.preview-note{font-size:12px;color:#475569;line-height:1.5;margin-top:18px}
+.preview-nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:stretch}.preview-nav a,.locked-nav{display:flex;gap:9px;align-items:center;min-height:44px;border-radius:10px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700}.preview-nav a{background:#fff7ed;color:#9a3412;border:1px solid #fed7aa}.locked-nav{background:#f8fafc;color:#475569;border:1px solid #cbd5e1;cursor:not-allowed;text-align:left;max-width:100%}.locked-nav small{display:block;font-size:11px;font-weight:600;margin-top:2px}.locked-nav svg{flex:none}.list{margin-top:26px;border:1px solid #dbe3ed;background:white;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px #0f172a06}.list-heading{padding:16px 18px;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px}.count{font-size:13px;color:#475569}
+.row{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:14px;padding:18px;text-decoration:none;border-bottom:1px solid #e2e8f0}.row:last-child{border-bottom:none}.row:hover{background:#fff7ed}.row h2{font-size:16px;overflow-wrap:anywhere}.row-meta{font-size:13px;color:#475569;margin-top:4px}.row .hint{font-size:12px;color:#475569;font-weight:600;display:block;margin-top:8px}.row .arrow{color:#64748b;font-size:23px;font-weight:600}
+.avatar{width:58px;height:58px;border-radius:13px;border:2px solid #dbe3ed;display:grid;place-items:center;background:#f8fafc;color:#475569;flex:none}.avatar svg{width:33px;height:33px}.avatar.suspended{border-color:#b91c1c;background:#fef2f2;color:#991b1b}.avatar.approved{border-color:#15803d;background:#f0fdf4;color:#166534}
+.avatar.large{width:80px;height:80px;border-radius:18px}.avatar.large svg{width:45px;height:45px}
+.pill{border:1px solid;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:750;padding:4px 10px;border-radius:999px;white-space:normal}.pill.suspended{color:#991b1b;background:#fef2f2;border-color:#fecaca}.pill.approved{color:#166534;background:#f0fdf4;border-color:#bbf7d0}.dot{display:block;width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}.row-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.detail-page{display:none;scroll-margin-top:14px}
+#suspended:target,#suspended-no-reason:target,#approved:target,#owner-notice:target{display:block}
+#suspended:target~#shops,#suspended-no-reason:target~#shops,#approved:target~#shops,#owner-notice:target~#shops{display:none}
+.owner-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin-top:16px;padding:9px 14px;border:1px solid #c2410c;color:#c2410c;border-radius:10px;font-size:14px}.owner-link:hover{background:#fff7ed}.notice-wrap{max-width:600px;margin:24px auto 0}.notice-wrap .surface{padding:24px}.notice-wrap .reason-panel{margin-top:24px}.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:#475569;font-size:14px;margin-bottom:12px}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.72fr);gap:20px;margin-top:24px}
+.surface{background:white;border:1px solid #dbe3ed;border-radius:18px;padding:20px;min-width:0}
+.shop-heading{display:flex;gap:16px;align-items:center}.shop-heading h1{font-size:clamp(25px,4vw,33px);overflow-wrap:anywhere}.shop-heading .pill{margin-top:9px}
+.reason-panel{border-left:4px solid #b91c1c;background:#fef2f2;border-radius:0 12px 12px 0;padding:16px;margin-top:22px}.reason-panel h2{color:#991b1b}.reason-panel p{font-size:15px;line-height:1.55;color:#7f1d1d;margin-top:8px;font-weight:550;overflow-wrap:anywhere}.reason-panel.unknown{border-left-color:#b45309;background:#fffbeb}.reason-panel.unknown h2,.reason-panel.unknown p{color:#92400e}.good{border-left-color:#15803d;background:#f0fdf4}.good h2,.good p{color:#166534}
+.impact{margin-top:20px;padding-top:18px;border-top:1px solid #e2e8f0}.impact p{margin-top:7px;font-size:14px;color:#475569}
+.facts{font-size:14px;display:grid;gap:16px;margin:15px 0 0}.facts div{display:flex;gap:9px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid #e2e8f0;padding-top:14px}.facts dt{color:#475569}.facts dd{margin:0;font-weight:700}.muted{color:#475569;font-size:13px;line-height:1.5;margin-top:12px}
+footer{border-top:1px solid #e2e8f0;color:#475569;font-size:12px;margin-top:30px;padding-top:14px}
+@media(max-width:650px){.site-header{padding:13px 16px;gap:7px}.brand-meta{display:none}main{padding:20px 14px 36px}.detail-grid{grid-template-columns:1fr;gap:14px}.surface{padding:16px}.row{padding:14px;gap:11px;grid-template-columns:48px minmax(0,1fr) 13px}.avatar{width:48px;height:48px;border-radius:11px}.avatar svg{width:28px;height:28px}.avatar.large{width:66px;height:66px;border-radius:15px}.avatar.large svg{width:38px;height:38px}.shop-heading{gap:12px}.row-title{gap:5px}.row-meta{font-size:12px}.list{margin-top:20px}}
+</style>
+</head>
+<body>
+<header class="site-header">
+ <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="30" height="30"><path d="M32 12C20.9543 12 12 20.9543 12 32C12 43.0457 20.9543 52 32 52C43.0457 52 52 43.0457 52 32C52 24 46 16 32 12Z" fill="#fff"/><path d="M32 18C25.3726 18 20 24.268 20 32C20 39.732 25.3726 46 32 46C38.6274 46 44 39.732 44 32C44 26 39 20 32 18ZM32 40C27.5817 40 24 36.4183 24 32C24 27.5817 27.5817 24 32 24C36.4183 24 40 27.5817 40 32C40 36.4183 36.4183 40 32 40Z" fill="#ff5400"/><path d="M32 24C34.2091 24 36 25.7909 36 28C36 30.2091 34.2091 32 32 32C29.7909 32 28 30.2091 28 28C28 25.7909 29.7909 24 32 24Z" fill="#ff5400"/></svg></span><span>Local<strong>Admin</strong><span class="brand-meta"> · Control Center</span></span></div>
+ <p class="preview">● Fictional records · Read-only preview</p>
+</header>
+<main>
+<section id="suspended" class="detail-page" aria-labelledby="suspended-title">
+ <a class="back" href="#shops">← Back to shop review</a>
+ <p class="kicker">Shop status</p>
+ <div class="detail-grid">
+  <article class="surface">
+   <div class="shop-heading"><span class="avatar large suspended" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 3-7h16l3 7v3M6 15v12h20V15M12 27V19h8v8M4 12h24v3a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></svg></span><div><h1 id="suspended-title">Example Kitchen</h1><p class="pill suspended"><span class="dot"></span>Suspended</p></div></div>
+   <div class="reason-panel"><h2>Why this shop is suspended</h2><p>An updated food safety document is required before the shop can be reviewed again.</p></div>
+   <div class="impact"><h2>What this means</h2><p>The example shop is inactive. Its approval status must be reviewed before it can resume operations.</p></div>
+  </article>
+  <aside class="surface"><h2>Review summary</h2><dl class="facts"><div><dt>Approval status</dt><dd>Suspended</dd></div><div><dt>Operations</dt><dd>Inactive</dd></div><div><dt>Next step</dt><dd>Review documents</dd></div></dl><p class="muted">This is a fictional status. In a real review, only an explicitly approved shared reason should be shown to the affected shop. No message is sent by this demo.</p><a class="owner-link" href="#owner-notice">Preview shop notice →</a></aside>
+ </div>
+</section>
+<section id="suspended-no-reason" class="detail-page" aria-labelledby="missing-title">
+ <a class="back" href="#shops">← Back to shop review</a>
+ <p class="kicker">Shop status</p>
+ <div class="detail-grid"><article class="surface"><div class="shop-heading"><span class="avatar large suspended" aria-hidden="true">!</span><div><h1 id="missing-title">Example Grill</h1><p class="pill suspended"><span class="dot"></span>Suspended</p></div></div>
+ <div class="reason-panel unknown"><h2>Reason not available</h2><p>No reason has been supplied for this fictional record. Do not invent or notify a reason.</p></div><div class="impact"><h2>What this means</h2><p>The example shop is inactive. Review its record before deciding the next step.</p></div></article>
+ <aside class="surface"><h2>Review summary</h2><dl class="facts"><div><dt>Approval status</dt><dd>Suspended</dd></div><div><dt>Operations</dt><dd>Inactive</dd></div></dl><p class="muted">No message is sent by this demo.</p></aside></div>
+</section>
+<section id="approved" class="detail-page" aria-labelledby="approved-title">
+ <a class="back" href="#shops">← Back to shop review</a><p class="kicker">Shop status</p>
+ <div class="detail-grid"><article class="surface"><div class="shop-heading"><span class="avatar large approved" aria-hidden="true">✓</span><div><h1 id="approved-title">Example Kota Shop</h1><p class="pill approved"><span class="dot"></span>Approved</p></div></div><div class="reason-panel good"><h2>Approved for review</h2><p>No suspension is recorded for this fictional shop.</p></div><div class="impact"><h2>Operating status</h2><p>Approval is separate from being open for business.</p></div></article><aside class="surface"><h2>Review summary</h2><dl class="facts"><div><dt>Approval status</dt><dd>Approved</dd></div><div><dt>Operations</dt><dd>Inactive</dd></div></dl></aside></div>
+</section>
+<section id="owner-notice" class="detail-page" aria-labelledby="owner-notice-title">
+ <a class="back" href="#suspended">← Back to Admin review</a>
+ <p class="kicker">Affected shop view · Demo</p>
+ <div class="notice-wrap"><article class="surface">
+  <div class="shop-heading"><span class="avatar large suspended" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 3-7h16l3 7v3M6 15v12h20V15M12 27V19h8v8M4 12h24v3a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></svg></span><div><h1 id="owner-notice-title">Your shop is suspended</h1><p class="pill suspended"><span class="dot"></span>Example Kitchen · Suspended</p></div></div>
+  <div class="reason-panel"><h2>Why this happened</h2><p>An updated food safety document is required before your shop can be reviewed again.</p></div>
+  <div class="impact"><h2>What to do next</h2><p>Prepare an updated food safety document. The shop stays inactive until LocalEats reviews its status. Reinstatement does not automatically open the shop.</p></div>
+  <p class="muted">Example notice for the shop owner. No actual shop, message or submission is involved.</p>
+ </article></div>
+</section>
+<section id="shops" aria-labelledby="shop-page-title">
+ <p class="kicker">Shop governance</p><h1 id="shop-page-title">Shop review</h1><p class="sub">See which shops are restricted, what happened, and what to review next.</p>
+ <nav class="preview-nav" aria-label="Control Center modules"><a href="#shops" aria-current="page">Shop Review</a><button type="button" class="locked-nav" disabled title="Rider Review: Coming later · Pickup-only pilot"><span>Rider Review<small>Coming later · Pickup-only pilot</small></span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button></nav>
+ <div class="list"><div class="list-heading"><h2>Example shops</h2><span class="count">3 fictional records</span></div>
+ <a class="row" href="#suspended"><span class="avatar suspended" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 3-7h16l3 7v3M6 15v12h20V15M12 27V19h8v8M4 12h24v3a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/></svg></span><span><span class="row-title"><h2>Example Kitchen</h2><span class="pill suspended"><span class="dot"></span>Suspended</span></span><span class="row-meta">Food · Inactive</span><span class="hint">View suspension reason</span></span><span class="arrow" aria-hidden="true">›</span></a>
+ <a class="row" href="#suspended-no-reason"><span class="avatar suspended" aria-hidden="true">!</span><span><span class="row-title"><h2>Example Grill</h2><span class="pill suspended"><span class="dot"></span>Suspended</span></span><span class="row-meta">Food · Inactive</span><span class="hint">Reason not available</span></span><span class="arrow" aria-hidden="true">›</span></a>
+ <a class="row" href="#approved"><span class="avatar approved" aria-hidden="true">✓</span><span><span class="row-title"><h2>Example Kota Shop</h2><span class="pill approved"><span class="dot"></span>Approved</span></span><span class="row-meta">Food · Inactive</span><span class="hint">View shop status</span></span><span class="arrow" aria-hidden="true">›</span></a>
+ </div><p class="preview-note">Suspended shops have a red image border and a clear status label. Approval and operating availability remain separate.</p>
+</section>
+<footer>No approval or suspension changes are made. No real accounts, messages or network connections.</footer>
+</main>
+</body>
+</html>

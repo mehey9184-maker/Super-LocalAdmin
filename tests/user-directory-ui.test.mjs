@@ -8,7 +8,7 @@ test('directory opens only with server capability, original shop review and ride
  assert.match(s,/label: 'Users'/);
  assert.match(s,/<UserDirectory/);
  assert.match(s,/label: 'Shop Review', icon: ClipboardCheck, enabled: true, key: 'shops'/);
- assert.match(s,/label: 'Riders', icon: Bike, enabled: false/);
+ assert.match(s,/label: 'Rider Review', icon: Bike, enabled: false/);
 });
 test('directory uses bounded one-page retrieval and private exact search with no persistence',()=>{
  const a=read('src/services/adminApi.ts');
